@@ -1,0 +1,43 @@
+{
+  "defaultPreset": "fast",
+  "maxConcurrency": 3,
+  "presets": {
+    "turbo": {
+      "label": "Турбо (макс. скорость)",
+      "minDelaySec": 4,
+      "maxDelaySec": 10,
+      "watchMinSec": 1,
+      "watchMaxSec": 3,
+      "hourlyLimit": 35,
+      "dailyLimit": 120
+    },
+    "fast": {
+      "label": "Быстрый (уменьшенные тайминги)",
+      "minDelaySec": 8,
+      "maxDelaySec": 18,
+      "watchMinSec": 2,
+      "watchMaxSec": 4,
+      "hourlyLimit": 25,
+      "dailyLimit": 100
+    },
+    "standard": {
+      "label": "Стандартный",
+      "minDelaySec": 55,
+      "maxDelaySec": 120,
+      "watchMinSec": 6,
+      "watchMaxSec": 12,
+      "hourlyLimit": 15,
+      "dailyLimit": 60
+    },
+    "conservative": {
+      "label": "Осторожный (новые аккаунты)",
+      "minDelaySec": 120,
+      "maxDelaySec": 240,
+      "watchMinSec": 8,
+      "watchMaxSec": 16,
+      "hourlyLimit": 5,
+      "dailyLimit": 20
+    }
+  },
+  "errorCooldownMin": 20
+}

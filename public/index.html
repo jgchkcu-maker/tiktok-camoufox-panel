@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TikTok Playwright Panel — Live Automation</title>
+  <style>
+    :root {
+      --bg: #0b0d12;
+      --card: #141821;
+      --card2: #0f1219;
+      --border: #252b38;
+      --text: #e8ecf4;
+      --muted: #8b95aa;
+      --accent: #fe2c55;
+      --cyan: #25f4ee;
+      --green: #22c55e;
+      --yellow: #eab308;
+      --red: #ef4444;
+      --blue: #3b82f6;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 18px;
+      line-height: 1.4;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand h1 { font-size: 19px; margin: 0; }
+    .pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: #1f2533;
+      color: var(--cyan);
+      border: 1px solid var(--border);
+    }
+    .pill.live { border-color: var(--green); color: var(--green); background: rgba(34,197,94,.12); }
+    .pill.paused { border-color: var(--yellow); color: var(--yellow); background: rgba(234,179,8,.14); }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 980px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .card h2 {
+      font-size: 15px;
+      margin: 0;
+      color: var(--cyan);
+    }
+    .row { display: flex; gap: 8px; align-items: center; }
+    .wrap { flex-wrap: wrap; }
+    input, select, textarea {
+      width: 100%;
+      background: var(--card2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 13px;
+      font-family: inherit;
+    }
+    textarea { resize: vertical; min-height: 70px; }
+    button {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    button.secondary { background: #262d3d; color: var(--text); }
+    button.blue { background: #2563eb; }
+    button.green { background: #16a34a; }
+    button.warn { background: #ca8a04; }
+    button.danger { background: #7f1d1d; }
+    button.sm { padding: 5px 8px; font-size: 11.5px; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .badge-ready, .badge-posted { background: rgba(34,197,94,.18); color: var(--green); }
+    .badge-needs_login, .badge-pending, .badge-skipped_filter, .badge-skipped_duplicate {
+      background: rgba(234,179,8,.18); color: var(--yellow);
+    }
+    .badge-cooldown, .badge-running { background: rgba(59,130,246,.2); color: #60a5fa; }
+    .badge-expired, .badge-failed, .badge-captcha_paused, .badge-paused_captcha {
+      background: rgba(239,68,68,.2); color: var(--red);
+    }
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 250px;
+      overflow-y: auto;
+    }
+    .item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 12.5px;
+    }
+    .item-main { overflow: hidden; text-overflow: ellipsis; flex: 1; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .preview-box {
+      background: #07090d;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      min-height: 270px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+    .preview-box img {
+      width: 100%;
+      max-height: 330px;
+      object-fit: contain;
+      display: block;
+    }
+    .live-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 10px;
+    }
+    .live-tile {
+      background: #07090d;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .live-tile.state-running { border-color: rgba(37,244,238,.55); }
+    .live-tile.state-paused { border-color: rgba(239,68,68,.75); }
+    .live-tile.state-cooldown { border-color: rgba(59,130,246,.55); }
+    .live-tile-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 9px;
+      background: #0d111a;
+      border-bottom: 1px solid var(--border);
+      font-size: 11.5px;
+    }
+    .live-tile-viewport {
+      background: #040609;
+      min-height: 175px;
+      max-height: 240px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .live-tile-viewport img {
+      width: 100%;
+      height: 100%;
+      max-height: 240px;
+      object-fit: contain;
+      display: block;
+    }
+    .live-tile-foot {
+      padding: 6px 9px;
+      background: #0d111a;
+      border-top: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .live-tile-foot .step-txt {
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .stepper {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .step-chip {
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 8px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .step-chip.active {
+      border-color: var(--cyan);
+      color: var(--text);
+      background: rgba(37,244,238,.1);
+      font-weight: 600;
+    }
+    .step-chip.done {
+      border-color: rgba(34,197,94,.45);
+      color: var(--green);
+    }
+    .status-banner {
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--cyan);
+      border-radius: 6px;
+      padding: 10px;
+      font-size: 13px;
+    }
+    .status-banner.captcha { border-left-color: var(--red); background: rgba(239,68,68,.08); }
+    .tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+    .tab-btn { background: transparent; border: 1px solid var(--border); color: var(--muted); }
+    .tab-btn.active { background: #262d3d; color: var(--text); border-color: var(--cyan); }
+    .log-line {
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      padding: 4px 0;
+      border-bottom: 1px solid #1b202b;
+    }
+    .log-success { color: var(--green); }
+    .log-error { color: var(--red); }
+    .log-warn { color: var(--yellow); }
+    .log-info { color: var(--text); }
+    pre {
+      margin: 0;
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px;
+      font-size: 12px;
+      max-height: 220px;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    dialog {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+      max-width: 540px;
+      width: 92%;
+    }
+    dialog::backdrop { background: rgba(0,0,0,.65); }
+    a { color: var(--cyan); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .check-label { display: flex; align-items: center; gap: 6px; font-size: 12.5px; cursor: pointer; white-space: nowrap; }
+    .check-label input { width: auto; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>TikTok Playwright Panel</h1>
+      <span id="sseIndicator" class="pill">SSE: connecting...</span>
+      <span id="runnerBadge" class="pill">IDLE</span>
+    </div>
+    <div class="row wrap">
+      <select id="toggleEngine" onchange="saveDisplayMode()" style="width:auto;" title="Движок браузера">
+        <option value="camoufox">Движок: Camoufox (Firefox)</option>
+        <option value="chrome">Движок: Chrome (Patchright)</option>
+      </select>
+      <label class="check-label" title="НЕ рекомендуется для TikTok: headless отправляет HeadlessChrome в User-Agent и почти сразу вызывает капчу">
+        <input id="toggleHeadless" type="checkbox" onchange="saveDisplayMode()" />
+        Скрытый браузер (Headless — вызывает капчу!)
+      </label>
+      <button id="btnStart" class="green" onclick="startQueue()">▶ Запустить</button>
+      <button id="btnPause" class="warn" onclick="togglePause()" disabled>⏸ Пауза</button>
+      <button id="btnStop" class="danger" onclick="stopQueue()" disabled>■ Стоп</button>
+    </div>
+  </header>
+
+  <!-- LIVE PROCESS MONITOR -->
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header">
+        <h2>Live-экран браузеров</h2>
+        <div class="row">
+          <span id="threadsPill" class="pill">0 потоков</span>
+          <span id="frameTs" class="muted">Кадры ещё не поступали</span>
+        </div>
+      </div>
+      <div id="liveSingleBox" class="preview-box">
+        <img id="liveFrameImg" alt="Live browser preview" style="display:none;" />
+        <div id="liveFramePlaceholder" class="muted" style="padding:20px; text-align:center;">
+          Здесь в реальном времени будет отображаться окно каждого аккаунта TikTok (~2.5 FPS):<br/>
+          вход по QR, поиск по хештегам, просмотр видео, набор текста и капчи.
+        </div>
+      </div>
+      <div id="liveGrid" class="live-grid" style="display:none;"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h2>Ход выполнения</h2>
+        <span id="progressCounter" class="pill">0 / 0</span>
+      </div>
+
+      <div id="stepperBox" class="stepper">
+        <div class="step-chip" data-step="DISCOVERING">1. Поиск / Тег</div>
+        <div class="step-chip" data-step="OPEN_VIDEO">2. Открытие видео</div>
+        <div class="step-chip" data-step="VERIFY_TARGET">3. Проверка тега</div>
+        <div class="step-chip" data-step="WATCH_WARMUP">4. Просмотр (прогрев)</div>
+        <div class="step-chip" data-step="TYPE_COMMENT">5. Ввод текста</div>
+        <div class="step-chip" data-step="PUBLISH_AND_VERIFY">6. Ответ API</div>
+      </div>
+
+      <div id="statusBanner" class="status-banner">
+        <div><strong>Этап:</strong> <span id="stepTitle">IDLE</span></div>
+        <div id="stepDetail" class="muted" style="margin-top:4px;">Ожидание запуска</div>
+        <div id="activeMeta" class="muted" style="margin-top:6px;"></div>
+      </div>
+
+      <div id="captchaActions" style="display:none;" class="row wrap">
+        <button class="green" onclick="resumeQueue()">▶ Капча пройдена — продолжить</button>
+        <button class="secondary" onclick="stopQueue()">Остановить очередь</button>
+      </div>
+
+      <div class="row" style="justify-content:space-between;">
+        <span class="muted">Режим запуска:</span>
+        <select id="runMode" style="width:auto; flex:1;">
+          <option value="round_robin">1 комментарий на видео (ротация аккаунтов)</option>
+          <option value="all_accounts_per_video">Все готовые аккаунты под каждое видео</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN WORKSPACE GRID -->
+  <div class="grid-3">
+    <!-- 1. ACCOUNTS & SESSIONS -->
+    <div class="card">
+      <div class="card-header">
+        <h2>1. Аккаунты и Сессии</h2>
+        <button class="secondary sm" onclick="verifyAllAccounts()">Проверить все</button>
+      </div>
+      <div class="row wrap">
+        <input id="accLabel" placeholder="Название (напр. acc1)" style="flex:1; min-width:120px;" />
+        <input id="accProxy" placeholder="Proxy (необязательно)" style="flex:1.2; min-width:140px;" />
+        <label class="check-label" title="Использовать прямое подключение даже если задан Proxy по умолчанию">
+          <input id="accNoProxy" type="checkbox" onchange="document.getElementById('accProxy').disabled = this.checked" />
+          Без прокси
+        </label>
+        <button onclick="addAccount()">+ Добавить</button>
+      </div>
+      <div id="accountsList" class="list"></div>
+    </div>
+
+    <!-- 2. TARGETS: HASHTAGS, SEARCH, VIDEO URLs -->
+    <div class="card">
+      <div class="card-header">
+        <h2>2. Цели (Хештег / Поиск / Видео)</h2>
+      </div>
+      <div class="row">
+        <select id="tgtType" style="width: 130px;">
+          <option value="hashtag">#Хештег</option>
+          <option value="search">Поиск</option>
+          <option value="video">URL видео</option>
+        </select>
+        <input id="tgtValue" placeholder="coding или запрос или https://..." />
+      </div>
+      <div class="row wrap">
+        <input id="tgtMax" type="number" value="10" min="1" max="100" style="width:85px;" title="Максимум видео" />
+        <label class="check-label" title="Сверять наличие тега или слов запроса в описании ролика перед комментом">
+          <input id="tgtStrict" type="checkbox" checked /> Строгий фильтр
+        </label>
+        <button onclick="addTarget()">Добавить цель</button>
+        <button class="secondary" onclick="previewDiscover()">Найти сейчас</button>
+      </div>
+      <div id="targetsList" class="list"></div>
+    </div>
+
+    <!-- 3. COMMENTS + SPINTAX -->
+    <div class="card">
+      <div class="card-header">
+        <h2>3. Комментарии (Spintax)</h2>
+        <button class="secondary sm" onclick="previewSpintax()">Тест варианта</button>
+      </div>
+      <div class="row">
+        <input id="cmtText" placeholder="{Круто|Огонь|Топ}! {Очень полезно|Годнота} {🔥|👍}" />
+        <button onclick="addComment()">+</button>
+      </div>
+      <div id="spintaxPreview" class="muted">Поддержка <code>{вариант1|вариант2}</code> чтобы тексты не повторялись.</div>
+      <div id="commentsList" class="list"></div>
+    </div>
+  </div>
+
+  <!-- SAFETY TIMINGS & DISCOVERY PREVIEW -->
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header">
+        <h2>4. Тайминги и лимиты <span class="muted" style="font-weight:400;">(config/timings.json)</span></h2>
+        <button class="blue sm" onclick="saveSettings()">Сохранить настройки</button>
+      </div>
+      <div class="row">
+        <label class="muted" style="width:140px;">Профиль таймингов:</label>
+        <select id="setPreset" onchange="applyPresetFields()">
+          <option value="turbo">Турбо (4–10с, 35/ч, 120/д)</option>
+          <option value="fast">Быстрый (8–18с, 25/ч, 100/д)</option>
+          <option value="standard">Стандартный (55–120с, 15/ч, 60/д)</option>
+          <option value="conservative">Осторожный (120–240с, 5/ч, 20/д)</option>
+          <option value="custom">Свои значения</option>
+        </select>
+      </div>
+      <div class="row">
+        <div>
+          <div class="muted">Пауза от (сек)</div>
+          <input id="setMinDelay" type="number" min="1" oninput="markCustomPreset()" />
+        </div>
+        <div>
+          <div class="muted">Пауза до (сек)</div>
+          <input id="setMaxDelay" type="number" min="1" oninput="markCustomPreset()" />
+        </div>
+        <div>
+          <div class="muted">Просмотр от (сек)</div>
+          <input id="setWatchMin" type="number" min="1" oninput="markCustomPreset()" />
+        </div>
+        <div>
+          <div class="muted">Просмотр до (сек)</div>
+          <input id="setWatchMax" type="number" min="1" oninput="markCustomPreset()" />
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <div class="muted">Лимит / час (акк)</div>
+          <input id="setHourly" type="number" min="1" oninput="markCustomPreset()" />
+        </div>
+        <div>
+          <div class="muted">Лимит / день (акк)</div>
+          <input id="setDaily" type="number" min="1" oninput="markCustomPreset()" />
+        </div>
+        <div>
+          <div class="muted">Кулдаун при ошибке (мин)</div>
+          <input id="setErrCool" type="number" min="1" />
+        </div>
+        <div>
+          <div class="muted">Потоков сразу</div>
+          <input id="setMaxConcurrency" type="number" min="1" max="8" value="3" title="Сколько аккаунтов запускать одновременно" />
+        </div>
+        <div>
+          <div class="muted">Дедупликация</div>
+          <select id="setDedup">
+            <option value="global">1 видео = 1 коммент (глобально)</option>
+            <option value="per_account">1 раз с каждого аккаунта</option>
+          </select>
+        </div>
+      </div>
+      <div class="row">
+        <label class="muted" style="width:140px;">Proxy по умолчанию:</label>
+        <input id="setDefaultProxy" placeholder="http://user:pass@ip:port или socks5://127.0.0.1:1080" />
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h2>5. Инспектор URL / Превью поиска</h2>
+      </div>
+      <div class="row">
+        <input id="inspectUrl" placeholder="https://www.tiktok.com/@tiktok/video/..." />
+        <button class="secondary" onclick="inspectUrl()">Проверить URL</button>
+      </div>
+      <pre id="inspectOut">Нажмите «Найти сейчас» в блоке целей или «Проверить URL» здесь, чтобы увидеть реальный ответ TikTok.</pre>
+    </div>
+  </div>
+
+  <!-- TABS: QUEUE / HISTORY / LOGS -->
+  <div class="card">
+    <div class="card-header">
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('logs', this)">Живой лог</button>
+        <button class="tab-btn" onclick="switchTab('queue', this)">Очередь задач (<span id="qCount">0</span>)</button>
+        <button class="tab-btn" onclick="switchTab('history', this)">История отправок (<span id="hCount">0</span>)</button>
+      </div>
+      <button class="secondary sm" onclick="clearLogs()">Очистить лог</button>
+    </div>
+
+    <div id="tab-logs" class="list" style="max-height:280px;"></div>
+    <div id="tab-queue" class="list" style="max-height:280px; display:none;"></div>
+    <div id="tab-history" class="list" style="max-height:280px; display:none;"></div>
+  </div>
+
+  <!-- COOKIE IMPORT DIALOG -->
+  <dialog id="cookieDialog">
+    <h3 style="margin-top:0; color:var(--cyan);">Импорт сессии / Cookies</h3>
+    <p class="muted">Вставьте JSON-массив (Cookie-Editor), строку заголовка <code>Cookie: sessionid=...; ttwid=...</code> или просто значение <code>sessionid</code>.</p>
+    <textarea id="cookieInput" rows="6" placeholder='[{"name":"sessionid","value":"..."}] или sessionid=...'></textarea>
+    <div class="row" style="justify-content:flex-end; margin-top:12px;">
+      <button class="secondary" onclick="document.getElementById('cookieDialog').close()">Отмена</button>
+      <button onclick="submitCookies()">Импортировать и проверить</button>
+    </div>
+  </dialog>
+
+  <script>
+    let cachedState = null;
+    let activeCookieAccountId = null;
+    const workerFrames = new Map();
+    let lastWorkers = {};
+    const STEP_ORDER = [
+      'DISCOVERING',
+      'OPEN_VIDEO',
+      'VERIFY_TARGET',
+      'WATCH_WARMUP',
+      'TYPE_COMMENT',
+      'PUBLISH_AND_VERIFY',
+    ];
+
+    function syncLiveGrid() {
+      const grid = document.getElementById('liveGrid');
+      const singleBox = document.getElementById('liveSingleBox');
+      const mergedIds = new Set([
+        ...Object.keys(lastWorkers || {}),
+        ...workerFrames.keys(),
+      ]);
+
+      if (mergedIds.size === 0) {
+        grid.style.display = 'none';
+        singleBox.style.display = 'flex';
+        return;
+      }
+
+      grid.style.display = 'grid';
+      singleBox.style.display = 'none';
+
+      // Remove stale tiles no longer tracked
+      for (const child of [...grid.children]) {
+        const cid = child.getAttribute('data-acc-card');
+        if (cid && !mergedIds.has(cid)) child.remove();
+      }
+
+      for (const accId of mergedIds) {
+        const w = (lastWorkers && lastWorkers[accId]) || null;
+        const f = workerFrames.get(accId) || null;
+        let card = grid.querySelector(`[data-acc-card="${CSS.escape(accId)}"]`);
+        if (!card) {
+          card = document.createElement('div');
+          card.className = 'live-tile';
+          card.setAttribute('data-acc-card', accId);
+          card.innerHTML = `
+            <div class="live-tile-head">
+              <strong data-role="title"></strong>
+              <span class="pill" data-role="step">IDLE</span>
+            </div>
+            <div class="live-tile-viewport">
+              <img data-role="img" alt="Account live stream" style="display:none;" />
+              <div data-role="ph" class="muted" style="padding:12px; text-align:center;">Ожидание кадра...</div>
+            </div>
+            <div class="live-tile-foot">
+              <div class="step-txt" data-role="detail">Ожидание</div>
+              <div data-role="meta" style="display:flex; justify-content:space-between; gap:6px;">
+                <span data-role="video" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></span>
+                <span data-role="stats"></span>
+              </div>
+            </div>
+          `;
+          grid.appendChild(card);
+        }
+
+        const status = w?.status || (f ? 'running' : 'idle');
+        card.className = `live-tile state-${status}`;
+        const label = w?.handle || w?.label || f?.accountLabel || accId;
+        const step = w?.step || f?.step || 'IDLE';
+        const detail = w?.stepDetail || f?.stepDetail || '';
+        const video = w?.currentVideo || f?.currentVideo || '';
+
+        card.querySelector('[data-role="title"]').textContent = label;
+        const stepEl = card.querySelector('[data-role="step"]');
+        stepEl.textContent = w?.cooldownRemainingSec > 0 ? `${step} ${w.cooldownRemainingSec}с` : step;
+        stepEl.className = 'pill' + (status === 'paused' ? ' paused' : status === 'running' ? ' live' : '');
+
+        card.querySelector('[data-role="detail"]').textContent = detail;
+        const videoEl = card.querySelector('[data-role="video"]');
+        videoEl.innerHTML = video
+          ? `<a href="${escapeHtml(video)}" target="_blank">${escapeHtml(video.replace('https://www.tiktok.com', ''))}</a>`
+          : '';
+        card.querySelector('[data-role="stats"]').textContent = w
+          ? `✓${w.postedCount || 0} ✕${w.failedCount || 0}`
+          : f?.ts
+          ? new Date(f.ts).toLocaleTimeString()
+          : '';
+
+        if (f?.dataUrl) {
+          const img = card.querySelector('[data-role="img"]');
+          const ph = card.querySelector('[data-role="ph"]');
+          if (img.src !== f.dataUrl) img.src = f.dataUrl;
+          img.style.display = 'block';
+          ph.style.display = 'none';
+        }
+      }
+    }
+
+    async function api(path, method = 'GET', body = null) {
+      const res = await fetch(path, {
+        method,
+        headers: body ? { 'Content-Type': 'application/json' } : {},
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Request failed');
+      return data;
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? '').replace(/[&<>"']/g, (c) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+
+    function renderRunner(r) {
+      const badge = document.getElementById('runnerBadge');
+      const btnStart = document.getElementById('btnStart');
+      const btnPause = document.getElementById('btnPause');
+      const btnStop = document.getElementById('btnStop');
+      const captchaBox = document.getElementById('captchaActions');
+      const banner = document.getElementById('statusBanner');
+
+      btnStart.disabled = r.active;
+      btnPause.disabled = !r.active;
+      btnStop.disabled = !r.active;
+      btnPause.textContent = r.paused ? '▶ Продолжить' : '⏸ Пауза';
+
+      badge.className = 'pill' + (r.paused ? ' paused' : r.active ? ' live' : '');
+      badge.textContent = r.paused ? `PAUSED (${r.pauseReason || ''})` : r.active ? r.step : 'IDLE';
+
+      const threadsPill = document.getElementById('threadsPill');
+      if (threadsPill) {
+        threadsPill.textContent = `${r.activeWorkers || 0} потоков`;
+        threadsPill.className = 'pill' + ((r.activeWorkers || 0) > 0 ? ' live' : '');
+      }
+
+      document.getElementById('progressCounter').textContent = `${r.completed} / ${r.total}`;
+      document.getElementById('stepTitle').textContent = r.step || 'IDLE';
+      document.getElementById('stepDetail').textContent = r.stepDetail || '';
+      document.getElementById('activeMeta').innerHTML = [
+        r.currentAccount ? `Аккаунт: <strong>${escapeHtml(r.currentAccount)}</strong>` : '',
+        r.currentVideo ? `Видео: <a href="${escapeHtml(r.currentVideo)}" target="_blank">${escapeHtml(r.currentVideo)}</a>` : '',
+      ].filter(Boolean).join(' · ');
+
+      lastWorkers = r.workers || {};
+      syncLiveGrid();
+
+      banner.className = 'status-banner' + (r.pauseReason === 'CAPTCHA_DETECTED' ? ' captcha' : '');
+      captchaBox.style.display = r.paused ? 'flex' : 'none';
+
+      const curIdx = STEP_ORDER.indexOf(r.step);
+      document.querySelectorAll('#stepperBox .step-chip').forEach((el) => {
+        const s = el.getAttribute('data-step');
+        const idx = STEP_ORDER.indexOf(s);
+        el.className = 'step-chip';
+        if (r.active && idx >= 0) {
+          if (idx === curIdx) el.classList.add('active');
+          else if (curIdx > idx) el.classList.add('done');
+        }
+      });
+
+      const q = r.queue || [];
+      document.getElementById('qCount').textContent = q.length;
+      document.getElementById('tab-queue').innerHTML = q.map((j) => `
+        <div class="item">
+          <div class="item-main">
+            <span class="badge badge-${j.status}">${j.status}</span>
+            <strong>${escapeHtml(j.accountLabel || 'auto')}</strong>
+            → <a href="${escapeHtml(j.videoUrl)}" target="_blank">${escapeHtml(j.videoUrl)}</a>
+            <div class="muted">${escapeHtml(j.commentText)} ${j.error ? '· ' + escapeHtml(j.error) : ''}</div>
+          </div>
+          ${j.commentId ? `<span class="muted">cid:${escapeHtml(j.commentId)}</span>` : ''}
+        </div>
+      `).join('') || '<div class="muted">Очередь пуста</div>';
+    }
+
+    function renderFrame(payload, legacyTs = null) {
+      const dataUrl = typeof payload === 'string' ? payload : payload?.dataUrl;
+      if (!dataUrl) return;
+      const ts = typeof payload === 'string' ? legacyTs : payload?.ts;
+      const accountId = typeof payload === 'object' ? payload?.accountId : null;
+
+      if (accountId) {
+        workerFrames.set(accountId, {
+          dataUrl,
+          ts,
+          accountLabel: payload.accountLabel || accountId,
+          step: payload.step || '',
+          stepDetail: payload.stepDetail || '',
+          currentVideo: payload.currentVideo || '',
+        });
+        syncLiveGrid();
+      } else {
+        const img = document.getElementById('liveFrameImg');
+        const ph = document.getElementById('liveFramePlaceholder');
+        img.src = dataUrl;
+        img.style.display = 'block';
+        ph.style.display = 'none';
+      }
+
+      if (ts) {
+        document.getElementById('frameTs').textContent = `Кадр: ${new Date(ts).toLocaleTimeString()}`;
+      }
+    }
+
+    async function refreshState(fillSettings = false) {
+      const state = await api('/api/state');
+      cachedState = state;
+      const s = state.settings;
+
+      document.getElementById('toggleEngine').value = s.browserEngine || 'camoufox';
+      document.getElementById('toggleHeadless').checked = Boolean(s.headless);
+      if (state.presets) {
+        const presetSel = document.getElementById('setPreset');
+        const currentVal = presetSel.value;
+        presetSel.innerHTML = Object.entries(state.presets).map(([key, val]) => `
+          <option value="${escapeHtml(key)}">${escapeHtml(val.label || key)} (${val.minDelaySec}–${val.maxDelaySec}с, ${val.hourlyLimit}/ч)</option>
+        `).join('') + '<option value="custom">Свои значения</option>';
+        presetSel.value = currentVal || s.preset || 'fast';
+      }
+      if (fillSettings) {
+        document.getElementById('setPreset').value = s.preset || 'fast';
+        document.getElementById('setMinDelay').value = s.minDelaySec;
+        document.getElementById('setMaxDelay').value = s.maxDelaySec;
+        document.getElementById('setWatchMin').value = s.watchMinSec;
+        document.getElementById('setWatchMax').value = s.watchMaxSec;
+        document.getElementById('setHourly').value = s.hourlyLimit;
+        document.getElementById('setDaily').value = s.dailyLimit;
+        document.getElementById('setErrCool').value = s.errorCooldownMin;
+        document.getElementById('setMaxConcurrency').value = s.maxConcurrency || 3;
+        document.getElementById('setDedup').value = s.dedupMode || 'global';
+        document.getElementById('setDefaultProxy').value = s.defaultProxy || '';
+      }
+
+      renderRunner(state.runner);
+
+      document.getElementById('accountsList').innerHTML = state.accounts.map((a) => `
+        <div class="item">
+          <div class="item-main">
+            <strong>${escapeHtml(a.label)}</strong>
+            ${a.handle ? `<span class="muted">${escapeHtml(a.handle)}</span>` : ''}
+            <span class="badge badge-${a.status}">${a.status}</span>
+            <div class="muted">
+              За час: ${a.stats?.hourlyCount || 0}/${s.hourlyLimit} · День: ${a.stats?.dailyCount || 0}/${s.dailyLimit} · Всего: ${a.stats?.totalPosted || 0}
+              ${a.noProxy ? '· Без прокси (прямое)' : a.proxy ? `· Proxy: ${escapeHtml(a.proxy)}` : s.defaultProxy ? '· Общий Proxy' : '· Без прокси'}
+            </div>
+          </div>
+          <div class="row wrap">
+            <button class="blue sm" onclick="loginAccount('${a.id}','qrcode')">QR / Вход</button>
+            <button class="secondary sm" onclick="openAccountBrowser('${a.id}')">Браузер</button>
+            <button class="secondary sm" onclick="openCookieModal('${a.id}')">Cookies</button>
+            <button class="secondary sm" onclick="verifyAccount('${a.id}')">Тест</button>
+            <button class="danger sm" onclick="delAccount('${a.id}')">✕</button>
+          </div>
+        </div>
+      `).join('') || '<div class="muted">Нет аккаунтов</div>';
+
+      document.getElementById('targetsList').innerHTML = state.targets.map((t) => `
+        <div class="item">
+          <div class="item-main">
+            <input type="checkbox" style="width:auto; margin-right:6px;" ${t.enabled ? 'checked' : ''} onchange="toggleTarget('${t.id}', this.checked)" />
+            <span class="badge badge-cooldown">${t.type}</span>
+            <strong>${t.type === 'hashtag' ? '#' : ''}${escapeHtml(t.value)}</strong>
+            <span class="muted">${t.type !== 'video' ? `(до ${t.maxVideos} шт · ${t.strictMatch ? 'строгий' : 'мягкий'})` : ''}</span>
+          </div>
+          <div class="row">
+            ${t.type !== 'video' ? `<button class="secondary sm" onclick="previewTarget('${t.id}')">Превью</button>` : ''}
+            <button class="danger sm" onclick="delTarget('${t.id}')">✕</button>
+          </div>
+        </div>
+      `).join('') || '<div class="muted">Добавьте #хештег, запрос или URL видео</div>';
+
+      document.getElementById('commentsList').innerHTML = state.comments.map((c) => `
+        <div class="item">
+          <div class="item-main">${escapeHtml(c.text)}</div>
+          <button class="danger sm" onclick="delComment('${c.id}')">✕</button>
+        </div>
+      `).join('') || '<div class="muted">Нет комментариев</div>';
+
+      renderLogs(state.logs);
+    }
+
+    function renderLogs(logs) {
+      document.getElementById('tab-logs').innerHTML = (logs || []).map((l) => `
+        <div class="log-line log-${l.level}">
+          [${new Date(l.ts).toLocaleTimeString()}] ${escapeHtml(l.message)}
+          ${l.meta ? `<span class="muted"> ${escapeHtml(JSON.stringify(l.meta))}</span>` : ''}
+        </div>
+      `).join('') || '<div class="muted">Логи пусты</div>';
+    }
+
+    async function refreshHistory() {
+      const { history } = await api('/api/history');
+      document.getElementById('hCount').textContent = history.length;
+      document.getElementById('tab-history').innerHTML = history.slice(0, 100).map((h) => `
+        <div class="item">
+          <div class="item-main">
+            <strong>${escapeHtml(h.accountHandle || h.accountLabel)}</strong> →
+            <a href="${escapeHtml(h.url)}" target="_blank">${escapeHtml(h.url)}</a>
+            <div class="muted">"${escapeHtml(h.text)}" · ${new Date(h.ts).toLocaleString()}</div>
+          </div>
+          <span class="muted">${h.commentId ? 'cid:' + escapeHtml(h.commentId) : ''}</span>
+        </div>
+      `).join('') || '<div class="muted">История пуста</div>';
+    }
+
+    function connectSse() {
+      const ind = document.getElementById('sseIndicator');
+      const es = new EventSource('/api/events');
+      es.onopen = () => {
+        ind.textContent = 'SSE: live';
+        ind.className = 'pill live';
+      };
+      es.onerror = () => {
+        ind.textContent = 'SSE: reconnecting...';
+        ind.className = 'pill paused';
+      };
+      es.addEventListener('runner', (e) => renderRunner(JSON.parse(e.data)));
+      es.addEventListener('frame', (e) => {
+        const d = JSON.parse(e.data);
+        renderFrame(d);
+      });
+      es.addEventListener('log', () => refreshState(false));
+      es.addEventListener('state_changed', () => {
+        refreshState(false);
+        refreshHistory();
+      });
+    }
+
+    async function addAccount() {
+      const label = document.getElementById('accLabel').value;
+      const noProxy = document.getElementById('accNoProxy').checked;
+      const proxy = noProxy ? '' : document.getElementById('accProxy').value;
+      if (!label.trim()) return;
+      await api('/api/accounts', 'POST', { label, proxy, noProxy });
+      document.getElementById('accLabel').value = '';
+      document.getElementById('accProxy').value = '';
+      document.getElementById('accProxy').disabled = false;
+      document.getElementById('accNoProxy').checked = false;
+      refreshState(false);
+    }
+    async function delAccount(id) { await api(`/api/accounts/${id}`, 'DELETE'); refreshState(false); }
+    async function loginAccount(id, mode) { await api(`/api/accounts/${id}/login`, 'POST', { mode }); }
+    async function openAccountBrowser(id) { await api(`/api/accounts/${id}/open`, 'POST', {}); }
+    async function verifyAccount(id) { await api(`/api/accounts/${id}/verify`, 'POST'); refreshState(false); }
+    async function verifyAllAccounts() { await api('/api/accounts/verify-all', 'POST'); refreshState(false); }
+
+    function openCookieModal(id) {
+      activeCookieAccountId = id;
+      document.getElementById('cookieInput').value = '';
+      document.getElementById('cookieDialog').showModal();
+    }
+    async function submitCookies() {
+      const cookiesRaw = document.getElementById('cookieInput').value;
+      try {
+        await api(`/api/accounts/${activeCookieAccountId}/cookies`, 'POST', { cookiesRaw });
+        document.getElementById('cookieDialog').close();
+        refreshState(false);
+      } catch (e) {
+        alert(e.message);
+      }
+    }
+
+    async function addTarget() {
+      const type = document.getElementById('tgtType').value;
+      const value = document.getElementById('tgtValue').value;
+      const maxVideos = Number(document.getElementById('tgtMax').value);
+      const strictMatch = document.getElementById('tgtStrict').checked;
+      try {
+        await api('/api/targets', 'POST', { type, value, maxVideos, strictMatch });
+        document.getElementById('tgtValue').value = '';
+        refreshState(false);
+      } catch (e) { alert(e.message); }
+    }
+    async function toggleTarget(id, enabled) { await api(`/api/targets/${id}`, 'PATCH', { enabled }); }
+    async function delTarget(id) { await api(`/api/targets/${id}`, 'DELETE'); refreshState(false); }
+
+    async function previewDiscover() {
+      const type = document.getElementById('tgtType').value;
+      const value = document.getElementById('tgtValue').value;
+      const maxVideos = Number(document.getElementById('tgtMax').value);
+      const strictMatch = document.getElementById('tgtStrict').checked;
+      const out = document.getElementById('inspectOut');
+      out.textContent = 'Запуск браузера для поиска видео... Смотрите Live-экран слева.';
+      try {
+        const res = await api('/api/targets/preview-discover', 'POST', { type, value, maxVideos, strictMatch });
+        out.textContent = JSON.stringify(res, null, 2);
+      } catch (e) {
+        out.textContent = 'Ошибка: ' + e.message;
+      }
+    }
+    async function previewTarget(targetId) {
+      const out = document.getElementById('inspectOut');
+      out.textContent = 'Запуск браузера для проверки цели...';
+      try {
+        const res = await api('/api/targets/preview-discover', 'POST', { targetId });
+        out.textContent = JSON.stringify(res, null, 2);
+      } catch (e) {
+        out.textContent = 'Ошибка: ' + e.message;
+      }
+    }
+
+    async function addComment() {
+      const text = document.getElementById('cmtText').value;
+      if (!text.trim()) return;
+      await api('/api/comments', 'POST', { text });
+      document.getElementById('cmtText').value = '';
+      refreshState(false);
+    }
+    async function delComment(id) { await api(`/api/comments/${id}`, 'DELETE'); refreshState(false); }
+
+    function previewSpintax() {
+      let tpl = document.getElementById('cmtText').value;
+      if (!tpl && cachedState?.comments?.length) tpl = cachedState.comments[0].text;
+      if (!tpl) return;
+      let res = tpl;
+      const rx = /\{([^{}]+)\}/;
+      while (rx.test(res)) {
+        res = res.replace(rx, (_, g) => {
+          const opts = g.split('|');
+          return opts[Math.floor(Math.random() * opts.length)];
+        });
+      }
+      document.getElementById('spintaxPreview').textContent = `Пример генерации: "${res}"`;
+    }
+
+    function applyPresetFields() {
+      const p = document.getElementById('setPreset').value;
+      const preset = cachedState?.presets?.[p];
+      if (!preset) return;
+      document.getElementById('setMinDelay').value = preset.minDelaySec;
+      document.getElementById('setMaxDelay').value = preset.maxDelaySec;
+      document.getElementById('setWatchMin').value = preset.watchMinSec;
+      document.getElementById('setWatchMax').value = preset.watchMaxSec;
+      document.getElementById('setHourly').value = preset.hourlyLimit;
+      document.getElementById('setDaily').value = preset.dailyLimit;
+    }
+    function markCustomPreset() {
+      document.getElementById('setPreset').value = 'custom';
+    }
+
+    async function saveDisplayMode() {
+      await api('/api/settings', 'PUT', {
+        browserEngine: document.getElementById('toggleEngine').value,
+        headless: document.getElementById('toggleHeadless').checked,
+      });
+    }
+
+    async function saveSettings() {
+      const saved = await api('/api/settings', 'PUT', {
+        browserEngine: document.getElementById('toggleEngine').value,
+        preset: document.getElementById('setPreset').value,
+        minDelaySec: Number(document.getElementById('setMinDelay').value),
+        maxDelaySec: Number(document.getElementById('setMaxDelay').value),
+        watchMinSec: Number(document.getElementById('setWatchMin').value),
+        watchMaxSec: Number(document.getElementById('setWatchMax').value),
+        hourlyLimit: Number(document.getElementById('setHourly').value),
+        dailyLimit: Number(document.getElementById('setDaily').value),
+        errorCooldownMin: Number(document.getElementById('setErrCool').value),
+        maxConcurrency: Number(document.getElementById('setMaxConcurrency').value),
+        dedupMode: document.getElementById('setDedup').value,
+        headless: document.getElementById('toggleHeadless').checked,
+        defaultProxy: document.getElementById('setDefaultProxy').value.trim(),
+      });
+      cachedState.settings = saved;
+      alert('Настройки безопасности сохранены');
+    }
+
+    async function startQueue() {
+      try {
+        await api('/api/run', 'POST', { mode: document.getElementById('runMode').value });
+      } catch (e) { alert(e.message); }
+    }
+    async function togglePause() {
+      if (cachedState?.runner?.paused) await api('/api/resume', 'POST');
+      else await api('/api/pause', 'POST');
+    }
+    async function resumeQueue() { await api('/api/resume', 'POST'); }
+    async function stopQueue() { await api('/api/stop', 'POST'); }
+    async function clearLogs() { await api('/api/logs/clear', 'POST'); refreshState(false); }
+
+    async function inspectUrl() {
+      const url = document.getElementById('inspectUrl').value;
+      const out = document.getElementById('inspectOut');
+      out.textContent = 'Загрузка...';
+      try {
+        const res = await api('/api/inspect', 'POST', { url });
+        out.textContent = JSON.stringify(res, null, 2);
+      } catch (e) { out.textContent = 'Ошибка: ' + e.message; }
+    }
+
+    function switchTab(name, btn) {
+      ['logs', 'queue', 'history'].forEach((t) => {
+        document.getElementById(`tab-${t}`).style.display = t === name ? 'flex' : 'none';
+      });
+      document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      if (name === 'history') refreshHistory();
+    }
+
+    refreshState(true).then(() => {
+      refreshHistory();
+      connectSse();
+    });
+  </script>
+</body>
+</html>
