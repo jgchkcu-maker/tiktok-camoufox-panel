@@ -7,7 +7,6 @@
     "start": "node src/server.js"
   },
   "dependencies": {
-    "appium-uiautomator2-server": "^11.6.4",
     "camoufox": "^0.5.9",
     "patchright": "^1.64.3",
     "playwright": "^1.62.0",
